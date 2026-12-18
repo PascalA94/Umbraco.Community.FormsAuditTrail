@@ -1,7 +1,7 @@
 import { umbExtensionsRegistry as ce } from "@umbraco-cms/backoffice/extension-registry";
-import { UmbLitElement as D } from "@umbraco-cms/backoffice/lit-element";
-import { css as E, property as S, state as a, customElement as C, html as s, nothing as u } from "@umbraco-cms/backoffice/external/lit";
-import { UMB_AUTH_CONTEXT as A } from "@umbraco-cms/backoffice/auth";
+import { UmbLitElement as C } from "@umbraco-cms/backoffice/lit-element";
+import { css as E, property as A, state as a, customElement as S, html as s, nothing as u } from "@umbraco-cms/backoffice/external/lit";
+import { UMB_AUTH_CONTEXT as k } from "@umbraco-cms/backoffice/auth";
 import { UMB_CURRENT_USER_CONTEXT as de } from "@umbraco-cms/backoffice/current-user";
 const he = [
   {
@@ -31,7 +31,7 @@ const he = [
   AuditGap: { color: "danger", look: "primary" },
   Deleted: { color: "danger", look: "outline" }
 };
-function R(e) {
+function P(e) {
   const t = Object.hasOwn(H, e) ? H[e] : void 0;
   return { label: e, ...t ?? { color: "default", look: "outline" } };
 }
@@ -196,19 +196,19 @@ function Fe(e, t) {
     }
 }
 function z(e, t, r, i) {
-  const o = e.canReadAccessLog === !0, n = o ? ["formChanges", "entryAccess", "entryHistory"] : ["formChanges"], l = o ? m(t.searchParams.get("recordId")) : null, k = [];
+  const o = e.canReadAccessLog === !0, n = o ? ["formChanges", "entryAccess", "entryHistory"] : ["formChanges"], l = o ? m(t.searchParams.get("recordId")) : null, U = [];
   if (o) {
     const O = ye(e);
-    O && k.push(O);
-    for (const ue of e.offPeriods ?? []) k.push(be(ue));
+    O && U.push(O);
+    for (const ue of e.offPeriods ?? []) U.push(be(ue));
     const L = Re(e);
-    L && k.push(L);
+    L && U.push(L);
   }
   return {
     tabs: n,
     initialTab: l ? "entryHistory" : "formChanges",
     offMessage: o && e.entryAuditEnabled === !1 ? Ue : null,
-    bannerLines: k,
+    bannerLines: U,
     // Not shown until the current user key has resolved: the dismissal is stored per user.
     showGdprNotice: o && e.entryAuditEnabled === !0 && i !== "" && !Pe(r, i),
     deepLinkRecordId: l
@@ -230,8 +230,10 @@ function re(e) {
   const t = e?.querySelector("#heading");
   return t?.focus(), t != null;
 }
-async function P(e) {
-  return await e?.getLatestToken() ?? void 0;
+async function D(e) {
+  const t = e;
+  if (typeof t?.getLatestToken == "function")
+    return await t.getLatestToken() ?? void 0;
 }
 const F = E`
   :host { display: block; }
@@ -265,12 +267,12 @@ var He = Object.defineProperty, Ve = Object.getOwnPropertyDescriptor, x = (e, t,
     (l = e[n]) && (o = (i ? l(t, r, o) : l(o)) || o);
   return i && o && He(t, r, o), o;
 };
-let y = class extends D {
+let y = class extends C {
   constructor() {
     super(...arguments), this._loading = !1, this._showRaw = !1, this._focusHeading = !1;
   }
   async connectedCallback() {
-    super.connectedCallback(), this.consumeContext(A, async (e) => {
+    super.connectedCallback(), this.consumeContext(k, async (e) => {
       e && (this._authContext = e, this.accessId !== void 0 ? await this._loadAccess() : this.entryId !== void 0 && await this._load());
     });
   }
@@ -282,7 +284,7 @@ let y = class extends D {
     const e = this.accessId;
     this._loading = !0, this._error = void 0, this._access = void 0;
     try {
-      const t = await this._authContext?.getLatestToken() ?? void 0, r = await De(e, t);
+      const t = await D(this._authContext), r = await De(e, t);
       if (e !== this.accessId) return;
       this._access = r, this._focusHeading = !0;
     } catch (t) {
@@ -316,7 +318,7 @@ let y = class extends D {
     if (this.entryId !== void 0) {
       this._loading = !0, this._error = void 0;
       try {
-        const e = await this._authContext?.getLatestToken() ?? void 0;
+        const e = await D(this._authContext);
         this._entry = await xe(this.entryId, e);
       } catch (e) {
         this._error = String(e), console.error("[audit-diff-viewer] Failed to load entry", this.entryId, e);
@@ -413,10 +415,10 @@ y.styles = [F, E`
     pre { background: var(--uui-color-surface-alt, #f5f5f5); padding: 12px; overflow: auto; font-size: 0.8em; }
   `];
 x([
-  S({ type: Number })
+  A({ type: Number })
 ], y.prototype, "entryId", 2);
 x([
-  S({ type: Number })
+  A({ type: Number })
 ], y.prototype, "accessId", 2);
 x([
   a()
@@ -434,7 +436,7 @@ x([
   a()
 ], y.prototype, "_error", 2);
 y = x([
-  C("audit-diff-viewer")
+  S("audit-diff-viewer")
 ], y);
 var Ke = Object.defineProperty, je = Object.getOwnPropertyDescriptor, p = (e, t, r, i) => {
   for (var o = i > 1 ? void 0 : i ? je(t, r) : t, n = e.length - 1, l; n >= 0; n--)
@@ -452,12 +454,12 @@ function ze(e) {
   const t = /* @__PURE__ */ new Date();
   return t.setDate(t.getDate() - e), t.toISOString().slice(0, 10);
 }
-let d = class extends D {
+let d = class extends C {
   constructor() {
     super(...arguments), this._entries = [], this._forms = [], this._users = [], this._total = 0, this._page = 1, this._pageSize = 20, this._loading = !1, this._selectedFormId = "", this._selectedEventType = "", this._fromDate = "", this._toDate = "", this._selectedUserKey = "", this._datePreset = "", this._csvExportEnabled = !0;
   }
   async connectedCallback() {
-    super.connectedCallback(), this.consumeContext(A, async (e) => {
+    super.connectedCallback(), this.consumeContext(k, async (e) => {
       if (!e) return;
       this._authContext = e;
       const t = await this._getToken(), [r, i, o] = await Promise.all([we(t), Te(t), Q(t)]);
@@ -470,7 +472,7 @@ let d = class extends D {
     this._fromDate = t?.days !== void 0 ? ze(t.days) : "", this._toDate = "", this._onFilterChange();
   }
   async _getToken() {
-    return P(this._authContext);
+    return D(this._authContext);
   }
   async _load() {
     this._loading = !0;
@@ -701,7 +703,7 @@ p([
   a()
 ], d.prototype, "_csvExportEnabled", 2);
 d = p([
-  C("forms-audit-dashboard")
+  S("forms-audit-dashboard")
 ], d);
 const qe = [
   {
@@ -843,12 +845,12 @@ var Ye = Object.defineProperty, et = Object.getOwnPropertyDescriptor, h = (e, t,
   return i && o && Ye(t, r, o), o;
 };
 const W = 20;
-let c = class extends D {
+let c = class extends C {
   constructor() {
     super(...arguments), this._rows = [], this._forms = [], this._users = [], this._total = 0, this._page = 1, this._loading = !1, this._formId = "", this._userKey = "", this._eventType = "", this._fromDate = "", this._toDate = "", this._recordId = "", this._exporting = !1, this._requestId = 0;
   }
   connectedCallback() {
-    super.connectedCallback(), this.consumeContext(A, async (e) => {
+    super.connectedCallback(), this.consumeContext(k, async (e) => {
       if (!e) return;
       this._authContext = e;
       const t = await this._token();
@@ -861,7 +863,7 @@ let c = class extends D {
     });
   }
   _token() {
-    return P(this._authContext);
+    return D(this._authContext);
   }
   _filters() {
     return {
@@ -964,7 +966,7 @@ let c = class extends D {
       this._eventType = i.target.value, this._filterChanged();
     }}>
               <option value="">All events</option>
-              ${ae.map((i) => s`<option value=${String(i.value)} ?selected=${String(i.value) === this._eventType}>${R(i.label).label}</option>`)}
+              ${ae.map((i) => s`<option value=${String(i.value)} ?selected=${String(i.value) === this._eventType}>${P(i.label).label}</option>`)}
             </select>
           </label>
           <label class="field">From
@@ -1015,7 +1017,7 @@ let c = class extends D {
                   <uui-table-head-cell>Detail</uui-table-head-cell>
                 </uui-table-head>
                 ${this._rows.map((i) => {
-      const o = R(i.eventType);
+      const o = P(i.eventType);
       return s`
                     <uui-table-row>
                       <uui-table-cell>${b(i.timestamp)}</uui-table-cell>
@@ -1070,7 +1072,7 @@ c.styles = [
     `
 ];
 h([
-  S({ attribute: !1 })
+  A({ attribute: !1 })
 ], c.prototype, "config", 2);
 h([
   a()
@@ -1118,7 +1120,7 @@ h([
   a()
 ], c.prototype, "_exporting", 2);
 c = h([
-  C("forms-audit-entry-access")
+  S("forms-audit-entry-access")
 ], c);
 var tt = Object.defineProperty, it = Object.getOwnPropertyDescriptor, g = (e, t, r, i) => {
   for (var o = i > 1 ? void 0 : i ? it(t, r) : t, n = e.length - 1, l; n >= 0; n--)
@@ -1126,12 +1128,12 @@ var tt = Object.defineProperty, it = Object.getOwnPropertyDescriptor, g = (e, t,
   return i && o && tt(t, r, o), o;
 };
 const rt = "No recorded access for this entry, or you don't have access to its form.", ot = "Exports from some exporters don't record which entries they contained. See the Entry access log for all exports of this form.";
-let _ = class extends D {
+let _ = class extends C {
   constructor() {
     super(...arguments), this.recordId = "", this._input = "", this._inputError = !1, this._rows = [], this._truncated = !1, this._loading = !1, this._searched = !1, this._users = [], this._requestId = 0;
   }
   connectedCallback() {
-    super.connectedCallback(), this.consumeContext(A, async (e) => {
+    super.connectedCallback(), this.consumeContext(k, async (e) => {
       if (e) {
         this._authContext = e;
         try {
@@ -1153,7 +1155,7 @@ let _ = class extends D {
     return re(this.shadowRoot);
   }
   _token() {
-    return P(this._authContext);
+    return D(this._authContext);
   }
   async _lookUp(e) {
     const t = ++this._requestId;
@@ -1218,7 +1220,7 @@ let _ = class extends D {
                     <uui-table-head-cell>Detail</uui-table-head-cell>
                   </uui-table-head>
                   ${this._rows.map((e) => {
-      const t = R(e.eventType);
+      const t = P(e.eventType);
       return s`
                       <uui-table-row>
                         <uui-table-cell>${b(e.timestamp)}</uui-table-cell>
@@ -1240,7 +1242,7 @@ let _ = class extends D {
 };
 _.styles = [F, E`uui-box + uui-box { margin-top: 16px; }`];
 g([
-  S({ type: String })
+  A({ type: String })
 ], _.prototype, "recordId", 2);
 g([
   a()
@@ -1270,14 +1272,14 @@ g([
   a()
 ], _.prototype, "_selectedAccessId", 2);
 _ = g([
-  C("forms-audit-entry-history")
+  S("forms-audit-entry-history")
 ], _);
 var st = Object.defineProperty, at = Object.getOwnPropertyDescriptor, le = (e, t, r, i) => {
   for (var o = i > 1 ? void 0 : i ? at(t, r) : t, n = e.length - 1, l; n >= 0; n--)
     (l = e[n]) && (o = (i ? l(t, r, o) : l(o)) || o);
   return i && o && st(t, r, o), o;
 };
-let U = class extends D {
+let N = class extends C {
   constructor() {
     super(...arguments), this.lines = [];
   }
@@ -1291,7 +1293,7 @@ let U = class extends D {
     `;
   }
 };
-U.styles = E`
+N.styles = E`
     :host { display: block; margin-bottom: 16px; }
     uui-box {
       border-left: 4px solid var(--uui-color-danger);
@@ -1301,11 +1303,11 @@ U.styles = E`
     li { color: var(--uui-color-danger-standalone, var(--uui-color-danger)); font-weight: 600; }
   `;
 le([
-  S({ attribute: !1 })
-], U.prototype, "lines", 2);
-U = le([
-  C("audit-health-banner")
-], U);
+  A({ attribute: !1 })
+], N.prototype, "lines", 2);
+N = le([
+  S("audit-health-banner")
+], N);
 var nt = Object.defineProperty, lt = Object.getOwnPropertyDescriptor, I = (e, t, r, i) => {
   for (var o = i > 1 ? void 0 : i ? lt(t, r) : t, n = e.length - 1, l; n >= 0; n--)
     (l = e[n]) && (o = (i ? l(t, r, o) : l(o)) || o);
@@ -1316,14 +1318,14 @@ const J = {
   entryAccess: "Entry access",
   entryHistory: "Entry history"
 }, ut = "Records backoffice activity only. Changes made by code, workflows, the Delivery API or directly in the database are not captured, and some Forms screens are not recorded. See the README.", ct = "https://github.com/PascalA94/Umbraco.Community.FormsAuditTrail#gdpr";
-function N() {
+function R() {
   try {
     return window.localStorage;
   } catch {
     return null;
   }
 }
-let v = class extends D {
+let v = class extends C {
   constructor() {
     super(...arguments), this._userKey = "", this._historyRecordId = "", this._noticeDismissed = !1, this._focusTarget = null, this._onOpenHistory = (e) => {
       const t = Le(e.detail);
@@ -1331,11 +1333,11 @@ let v = class extends D {
     };
   }
   connectedCallback() {
-    super.connectedCallback(), this.consumeContext(A, async (e) => {
+    super.connectedCallback(), this.consumeContext(k, async (e) => {
       if (e)
         try {
-          this._config = await Q(await e.getLatestToken() ?? void 0);
-          const t = z(this._config, new URL(window.location.href), N(), this._userKey);
+          this._config = await Q(await D(e));
+          const t = z(this._config, new URL(window.location.href), R(), this._userKey);
           this._activeTab ??= t.initialTab, t.deepLinkRecordId && (this._historyRecordId = t.deepLinkRecordId);
         } catch (t) {
           this._error = "The audit dashboard could not be loaded.", console.error("[audit-root] Config load failed", t);
@@ -1345,7 +1347,7 @@ let v = class extends D {
     });
   }
   _dismissNotice() {
-    Fe(N(), this._userKey), this._noticeDismissed = !0, this._focusTarget = "tab";
+    Fe(R(), this._userKey), this._noticeDismissed = !0, this._focusTarget = "tab";
   }
   updated() {
     const e = this._focusTarget;
@@ -1371,7 +1373,7 @@ let v = class extends D {
   render() {
     if (this._error) return s`<uui-box><p class="error" role="alert">${this._error}</p></uui-box>`;
     if (!this._config) return s`<uui-loader></uui-loader>`;
-    const e = z(this._config, new URL(window.location.href), N(), this._userKey), t = this._activeTab && e.tabs.includes(this._activeTab) ? this._activeTab : e.initialTab, r = e.showGdprNotice && !this._noticeDismissed;
+    const e = z(this._config, new URL(window.location.href), R(), this._userKey), t = this._activeTab && e.tabs.includes(this._activeTab) ? this._activeTab : e.initialTab, r = e.showGdprNotice && !this._noticeDismissed;
     return s`
       <audit-health-banner .lines=${e.bannerLines}></audit-health-banner>
 
@@ -1450,6 +1452,6 @@ I([
   a()
 ], v.prototype, "_noticeDismissed", 2);
 v = I([
-  C("forms-audit-root")
+  S("forms-audit-root")
 ], v);
 he.forEach((e) => ce.register(e));

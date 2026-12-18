@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: ['17', '18']
+        line: ['17', '18', '19']
     # MSBuild reads environment variables as properties: this picks the Umbraco line (Directory.Build.props).
     env:
       UmbracoMajor: ${{ matrix.line }}
@@ -32,7 +32,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          # Line 19 targets net11.0; 17 and 18 target net10.0. Both are installed so one runner serves every line.
+          dotnet-version: |
+            10.x
+            11.x
           # NuGet cache keyed on the lock files, as in build.yml. Not used in publish.yml.
           cache: true
           cache-dependency-path: '**/packages.*.lock.json'
@@ -94,7 +97,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: ['17', '18']
+        line: ['17', '18', '19']
     env:
       UmbracoMajor: ${{ matrix.line }}
     steps:
@@ -105,7 +108,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          # Line 19 targets net11.0; 17 and 18 target net10.0. Both are installed so one runner serves every line.
+          dotnet-version: |
+            10.x
+            11.x
           cache: true
           cache-dependency-path: '**/packages.*.lock.json'
 

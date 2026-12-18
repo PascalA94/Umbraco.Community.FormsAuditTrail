@@ -60,6 +60,17 @@ public class AuditRetentionJob : IRecurringBackgroundJob
 
     public event EventHandler PeriodChanged { add { } remove { } }
 
+#if UMBRACO_19
+    // Umbraco 19 requires these two members and runs the job through the token overload. The delay is a back-off for
+    // when a run is ignored (runtime not ready, wrong server role): the same length as the first-run delay, so a job
+    // that started before the runtime was ready is tried again soon, without looping.
+    public TimeSpan IgnoredDelay => TimeSpan.FromMinutes(5);
+
+    public event EventHandler IgnoredDelayChanged { add { } remove { } }
+
+    public Task RunJobAsync(CancellationToken cancellationToken) => RunJobAsync();
+#endif
+
     public async Task RunJobAsync()
     {
         FormsAuditTrailOptions options = _options.CurrentValue;
