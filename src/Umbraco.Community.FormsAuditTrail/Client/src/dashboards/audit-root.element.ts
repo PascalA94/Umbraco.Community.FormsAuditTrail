@@ -12,6 +12,7 @@ import './audit-dashboard.element.js';
 import './entry-access-view.element.js';
 import './entry-history-view.element.js';
 import '../components/audit-health-banner.element.js';
+import { bearerToken } from '../utils/view-helpers.js';
 
 const TAB_LABELS: Record<AuditTab, string> = {
   formChanges: 'Form changes',
@@ -45,7 +46,7 @@ export class AuditRootElement extends UmbLitElement {
     this.consumeContext(UMB_AUTH_CONTEXT, async (authContext) => {
       if (!authContext) return;
       try {
-        this._config = await getConfig((await authContext.getLatestToken()) ?? undefined);
+        this._config = await getConfig(await bearerToken(authContext));
         const view = auditRootView(this._config, new URL(window.location.href), safeStorage(), this._userKey);
         this._activeTab ??= view.initialTab;
         if (view.deepLinkRecordId) this._historyRecordId = view.deepLinkRecordId;

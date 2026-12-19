@@ -1,6 +1,6 @@
 name: Build and Test
 
-# One branch builds both Umbraco lines (17 and 18), selected by the UmbracoMajor environment variable (MSBuild reads
+# One branch builds every Umbraco line (17, 18 and 19), selected by the UmbracoMajor environment variable (MSBuild reads
 # environment variables as properties; see Directory.Build.props).
 on:
   pull_request:
@@ -77,7 +77,7 @@ jobs:
             grep -rqE --include='*.js' "[\"']@umbraco-cms/backoffice/" src/Umbraco.Community.FormsAuditTrail/wwwroot/
           fi
 
-      # One bundle serves both lines (built against ^17.8.0). Type-check the source against the 18 line too, in a temp
+      # One bundle serves every line (built against ^17.8.0). Type-check the source against the 18 line too, in a temp
       # copy, so an 18-only break shows on the PR.
       - name: Type-check against @umbraco-cms/backoffice 18
         run: |
@@ -89,13 +89,24 @@ jobs:
           npm i --no-save --ignore-scripts "@umbraco-cms/backoffice@^18.3.0"
           npx tsc --noEmit
 
+      # Exact version: the npm latest tag may still point at an older line.
+      - name: Type-check against @umbraco-cms/backoffice 19
+        run: |
+          tmp="$(mktemp -d)"
+          cp -R "$CLIENT_DIR/." "$tmp/"
+          cd "$tmp"
+          rm -rf node_modules
+          npm ci --ignore-scripts
+          npm i --no-save --ignore-scripts --save-exact "@umbraco-cms/backoffice@19.0.0"
+          npx tsc --noEmit
+
   build:
     name: build (${{ matrix.line }} ${{ matrix.leg }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        line: ['17', '18']
+        line: ['17', '18', '19']
         # floor: locked restore at the committed packages.<line>.lock.json, so the package is tested at its declared minimums.
         # latest: newest <line>.x of Umbraco and Forms, restored unlocked; the lock files it rewrites are never committed.
         leg: [floor, latest]
@@ -118,7 +129,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          # Line 19 targets net11.0; 17 and 18 target net10.0. Both are installed so one runner serves every line.
+          dotnet-version: |
+            10.x
+            11.x
           # NuGet cache keyed on the lock files. Not used in publish.yml, so a release never restores from a PR-filled cache.
           cache: true
           cache-dependency-path: '**/packages.*.lock.json'
@@ -195,10 +209,13 @@ jobs:
         --config=./osv-scanner.toml
         --lockfile=packages.lock.json:./src/Umbraco.Community.FormsAuditTrail/packages.17.lock.json
         --lockfile=packages.lock.json:./src/Umbraco.Community.FormsAuditTrail/packages.18.lock.json
+        --lockfile=packages.lock.json:./src/Umbraco.Community.FormsAuditTrail/packages.19.lock.json
         --lockfile=packages.lock.json:./src/Umbraco.Community.FormsAuditTrail.Tests/packages.17.lock.json
         --lockfile=packages.lock.json:./src/Umbraco.Community.FormsAuditTrail.Tests/packages.18.lock.json
+        --lockfile=packages.lock.json:./src/Umbraco.Community.FormsAuditTrail.Tests/packages.19.lock.json
         --lockfile=packages.lock.json:./demo/Umbraco.Community.FormsAuditTrail.DemoSite/packages.17.lock.json
         --lockfile=packages.lock.json:./demo/Umbraco.Community.FormsAuditTrail.DemoSite/packages.18.lock.json
+        --lockfile=packages.lock.json:./demo/Umbraco.Community.FormsAuditTrail.DemoSite/packages.19.lock.json
         --recursive
         ./
 
@@ -211,7 +228,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        line: ['17', '18']
+        line: ['17', '18', '19']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -219,7 +236,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          # Line 19 targets net11.0; 17 and 18 target net10.0. Both are installed so one runner serves every line.
+          dotnet-version: |
+            10.x
+            11.x
           # NuGet cache keyed on the lock files. Not used in publish.yml, so a release never restores from a PR-filled cache.
           cache: true
           cache-dependency-path: '**/packages.*.lock.json'

@@ -6,6 +6,7 @@ import type { AccessEntryDetailDto, AuditEntryDetailDto } from '../services/audi
 import { getAccessEntry, getEntry } from '../services/audit-api.service.js';
 import { auditSharedStyles } from '../styles/audit-shared.styles.js';
 import { utcDateTime, valueText } from '../utils/access-format.js';
+import { bearerToken } from '../utils/view-helpers.js';
 
 @customElement('audit-diff-viewer')
 export class AuditDiffViewerElement extends UmbLitElement {
@@ -53,7 +54,7 @@ export class AuditDiffViewerElement extends UmbLitElement {
     this._error = undefined;
     this._access = undefined;
     try {
-      const token = (await this._authContext?.getLatestToken()) ?? undefined;
+      const token = await bearerToken(this._authContext);
       const result = await getAccessEntry(requested, token);
       if (requested !== this.accessId) return; // a newer row was opened meanwhile
       this._access = result;
@@ -95,7 +96,7 @@ export class AuditDiffViewerElement extends UmbLitElement {
     this._loading = true;
     this._error = undefined;
     try {
-      const token = (await this._authContext?.getLatestToken()) ?? undefined;
+      const token = await bearerToken(this._authContext);
       this._entry = await getEntry(this.entryId, token);
     } catch (e) {
       this._error = String(e);

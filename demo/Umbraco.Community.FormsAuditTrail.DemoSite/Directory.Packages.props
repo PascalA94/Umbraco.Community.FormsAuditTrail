@@ -2,6 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <CentralPackageFloatingVersionsEnabled>true</CentralPackageFloatingVersionsEnabled>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
     <!--
       Default must match UmbracoAppLocalIcuVersion in Umbraco.Community.FormsAuditTrail.DemoSite.csproj. Defined here too because this file
       is imported before the main project's own PropertyGroup runs, so under CPM the PackageVersion below needs
@@ -18,5 +19,8 @@
          reference ImageSharp. Remove once the demo's Umbraco version pulls in 3.2.0 or later. -->
     <PackageVersion Include="SixLabors.ImageSharp" Version="3.2.0" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="$(UmbracoAppLocalIcuVersion)" />
+    <!-- .NET advisories of 10 Dec 2026 (GHSA-jhxf-6qff-p2jg, GHSA-fq9x-gv3c-8fxr, GHSA-47j5-f64q-w7xc): patched minimums. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(PatchedDotnet)" />
+    <PackageVersion Include="Microsoft.Extensions.Identity.Core" Version="$(PatchedDotnet)" />
   </ItemGroup>
 </Project>

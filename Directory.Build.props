@@ -1,8 +1,8 @@
 <Project>
   <!--
-    One codebase, two Umbraco lines. UmbracoMajor selects the line: 18 (default) or 17.
+    One codebase, three Umbraco lines. UmbracoMajor selects the line: 18 (default), 17 or 19.
       dotnet build -p:UmbracoMajor=17
-    It sets the CMS and Forms ranges, the package version, the UMBRACO_17 / UMBRACO_18 constants, and a separate lock
+    It sets the CMS and Forms ranges, the package version, the UMBRACO_17 / UMBRACO_18 / UMBRACO_19 constants, the target framework (19 is net11.0), and a separate lock
     file and obj/bin folder per line, so switching lines never reuses the other line's restore.
 
     Lock files describe the floor: they are generated and committed at the default values of the four Test/Demo version
@@ -11,7 +11,7 @@
     FormsRange) with <line>.* and restore unlocked (force-evaluate, RestoreLockedMode=false); the lock files they
     rewrite are never committed. Nothing else overrides these properties.
 
-    Floors never go below 17.8.0 / 18.3.0 (CMS) and 17.6.2 / 18.2.2 (Forms): they sit above the October 2026 security
+    Floors never go below 17.8.0 / 18.3.0 / 19.0.0 (CMS) and 17.6.2 / 18.2.2 / 19.0.0 (Forms): they sit above the October 2026 security
     rounds. Lowering one needs a security review first.
   -->
   <PropertyGroup>
@@ -30,8 +30,36 @@
     <UmbracoNextMajor>19.0.0</UmbracoNextMajor>
     <DefineConstants>$(DefineConstants);UMBRACO_18</DefineConstants>
   </PropertyGroup>
-  <Target Name="ValidateUmbracoMajor" BeforeTargets="Restore;Build;CoreCompile" Condition="'$(UmbracoMajor)' != '17' and '$(UmbracoMajor)' != '18'">
-    <Error Text="UmbracoMajor must be 17 or 18 (got '$(UmbracoMajor)')." />
+  <PropertyGroup Condition="'$(UmbracoMajor)' == '19'">
+    <UmbracoFloor>19.0.0</UmbracoFloor>
+    <FormsFloor>19.0.0</FormsFloor>
+    <UmbracoNextMajor>20.0.0</UmbracoNextMajor>
+    <DefineConstants>$(DefineConstants);UMBRACO_19</DefineConstants>
+    <LineTfm>net11.0</LineTfm>
+    <!-- Per-line dependency pins used by the package, test and demo projects. -->
+    <EfDesignRange>[11.0.0, 12.0.0)</EfDesignRange>
+    <PkcsRange>[11.0.1, 12.0.0)</PkcsRange>
+    <MessagePackMin>3.1.12</MessagePackMin>
+    <AspNetTestVersion>11.0.1</AspNetTestVersion>
+    <TimeTestVersion>11.0.1</TimeTestVersion>
+    <TestSdkVersion>18.11.1</TestSdkVersion>
+    <XmlPin>11.0.1</XmlPin>
+    <!-- .NET servicing advisories of 10 Dec 2026 (GHSA-jhxf-6qff-p2jg, GHSA-fq9x-gv3c-8fxr, GHSA-47j5-f64q-w7xc). -->
+    <PatchedDotnet>11.0.1</PatchedDotnet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(UmbracoMajor)' != '19'">
+    <LineTfm>net10.0</LineTfm>
+    <EfDesignRange>[10.0.11, 11.0.0)</EfDesignRange>
+    <PkcsRange>[10.0.16, 11.0.0)</PkcsRange>
+    <MessagePackMin>3.1.12</MessagePackMin>
+    <AspNetTestVersion>10.0.12</AspNetTestVersion>
+    <TimeTestVersion>10.8.0</TimeTestVersion>
+    <TestSdkVersion>18.11.0</TestSdkVersion>
+    <XmlPin>10.0.16</XmlPin>
+    <PatchedDotnet>10.0.16</PatchedDotnet>
+  </PropertyGroup>
+  <Target Name="ValidateUmbracoMajor" BeforeTargets="Restore;Build;CoreCompile" Condition="'$(UmbracoMajor)' != '17' and '$(UmbracoMajor)' != '18' and '$(UmbracoMajor)' != '19'">
+    <Error Text="UmbracoMajor must be 17, 18 or 19 (got '$(UmbracoMajor)')." />
   </Target>
 
   <PropertyGroup>

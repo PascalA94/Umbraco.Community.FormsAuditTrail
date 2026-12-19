@@ -13,17 +13,19 @@ Front-end submissions are not audited.
 
 ## Lines and versions
 
-The package major version matches the Umbraco major it targets. **One branch, two lines**: `main` builds both, and there is no `v17` branch any more (it was retired on 2026-11-25; see `docs/design.md`, section 4).
+The package major version matches the Umbraco major it targets. **One branch, three lines**: `main` builds all of them, and there is no `v17` branch any more (it was retired on 2026-11-25; see `docs/design.md`, section 4).
 
 | `UmbracoMajor` | Package | Umbraco CMS | Umbraco Forms | Define |
 |---|---|---|---|---|
+| `19` | 19.x (net11.0) | `[19.0.0, 20.0.0)` | `[19.0.0, 20.0.0)` | `UMBRACO_19` |
 | `18` (default) | 18.x | `[18.3.0, 19.0.0)` | `[18.2.2, 19.0.0)` | `UMBRACO_18` |
 | `17` | 17.x | `[17.8.0, 18.0.0)` | `[17.6.2, 18.0.0)` | `UMBRACO_17` |
 
-- `UmbracoMajor` (`17` or `18`, default `18`, set as a property `-p:UmbracoMajor=17` or as an environment variable) picks the CMS and Forms ranges, the package version, the `UMBRACO_17` / `UMBRACO_18` constant, and its own `packages.<line>.lock.json`, `obj/<line>` and `bin/<line>`. `eng/lines.txt` lists the lines; `bash build/test.sh` restores, builds and tests every line (`bash build/test.sh 17` for one).
-- Code for one line only sits behind `#if UMBRACO_17` (with the 18 code in `#else`). Today that is only the Forms section check in `Authorization/AccessLogPolicy.cs` (Forms 17 checks an `allowedapp` claim, Forms 18 has a section requirement and handler) and the matching test set-up in `AccessLogPolicyForbidTests` and `CompositionTests`. The 17 line also references `Umbraco.Cms.Api.Management` (a conditional `ItemGroup` in the csproj) so Forms 17's Swashbuckle cannot pull a vulnerable `Microsoft.OpenApi` (GHSA-v5pm-xwqc-g5wc).
+- `UmbracoMajor` (`17`, `18` or `19`, default `18`, set as a property `-p:UmbracoMajor=17` or as an environment variable) picks the CMS and Forms ranges, the package version, the `UMBRACO_17` / `UMBRACO_18` / `UMBRACO_19` constant, the target framework (`net11.0` on 19, `net10.0` otherwise, `LineTfm`), and its own `packages.<line>.lock.json`, `obj/<line>` and `bin/<line>`. `eng/lines.txt` lists the lines; `bash build/test.sh` restores, builds and tests every line (`bash build/test.sh 17` for one).
+- Code for one line only sits behind `#if UMBRACO_17` (with the 18 and 19 code in `#else`) or `#if UMBRACO_19`. Today that is the Forms section check in `Authorization/AccessLogPolicy.cs` (Forms 17 checks an `allowedapp` claim, Forms 18 and 19 have a section requirement and handler), the two members Umbraco 19 added to `IRecurringBackgroundJob` in `BackgroundJobs/AuditRetentionJob.cs`, and the matching test set-up in `AccessLogPolicyForbidTests` and `CompositionTests`. The 17 line also references `Umbraco.Cms.Api.Management` (a conditional `ItemGroup` in the csproj) so Forms 17's Swashbuckle cannot pull a vulnerable `Microsoft.OpenApi` (GHSA-v5pm-xwqc-g5wc).
 - **One client bundle serves both lines.** `@umbraco-cms/backoffice` is a Vite external, the committed `wwwroot/` is built against `^17.8.0` (the lower line), and CI type-checks the source against `^18.3.0` too. Split it only if a line ever needs different client code.
-- **Versions move together.** The version is `<UmbracoMajor>.<PackageMinor>.<PackagePatch>[-<PackageVersionSuffix>]` from `Directory.Build.props`, and one tag `release/<minor>.<patch>[-suffix]` packs both lines from one commit (`release/1.3` gives 17.1.3 and 18.1.3). 17.x has no patch history of its own any more: a 17-only fix still ships both packages. The first shared release is `release/1.3`; 17.1.1 and 17.1.2 are skipped.
+- **Line 19 has its own tag.** `release/19.<minor>.<patch>[-suffix]` packs line 19 only and carries the whole version (`build/pack.sh` needs `PACK_VERSION`, `bash build/release-lines.sh <tag>` prints the lines a tag packs). 17 and 18 stay as below.
+- **Versions move together.** The version of lines 17 and 18 is `<UmbracoMajor>.<PackageMinor>.<PackagePatch>[-<PackageVersionSuffix>]` from `Directory.Build.props`, and one tag `release/<minor>.<patch>[-suffix]` packs both lines from one commit (`release/1.3` gives 17.1.3 and 18.1.3). 17.x has no patch history of its own any more: a 17-only fix still ships both packages. The first shared release is `release/1.3`; 17.1.1 and 17.1.2 are skipped.
 - The client version files (`Client/package.json`, `Client/package-lock.json`, `Client/public/umbraco-package.json`, `wwwroot/umbraco-package.json`) stay at `0.0.0` in git. `build/pack.sh` stamps each line's version into the packed `wwwroot/umbraco-package.json` (the version the backoffice shows) and puts the file back afterwards.
 - EF migrations are one set per provider, shared by both lines.
 - Umbraco and EF Core references are **range floors**. Raising a floor forces every consuming site to upgrade, so only raise one when there is a concrete reason (a required API, a security fix) and say why in the PR.
@@ -32,10 +34,10 @@ The package major version matches the Umbraco major it targets. **One branch, tw
 
 ## Commands
 
-Requires the .NET 10 SDK and Node.js 24.13+ (`src/Umbraco.Community.FormsAuditTrail/Client/.nvmrc`).
+Requires the .NET 10 SDK (and the .NET 11 SDK for line 19) and Node.js 24.13+ (`src/Umbraco.Community.FormsAuditTrail/Client/.nvmrc`).
 
 ```bash
-# Every line (17 and 18): restore, build and test, SQL Server and Slow excluded
+# Every line (17, 18 and 19; put the .NET 11 SDK first on PATH for 19): restore, build and test, SQL Server and Slow excluded
 bash build/test.sh
 
 # Backend, one line. Add -p:UmbracoMajor=17 to every command for the 17 line (18 is the default), or export UmbracoMajor=17.
@@ -55,6 +57,7 @@ dotnet restore src/Umbraco.Community.FormsAuditTrail.slnx -p:UmbracoMajor=17 '-p
 # Security gates (also run in CI), once per line after that line's restore
 UmbracoMajor=17 bash build/check-vulnerable.sh
 UmbracoMajor=18 bash build/check-vulnerable.sh
+UmbracoMajor=19 bash build/check-vulnerable.sh
 bash build/gitleaks.sh "origin/main..HEAD"
 
 # Client (Lit + TypeScript + Vite); output goes to ../wwwroot

@@ -35,6 +35,11 @@ jobs:
       - name: Version files match the tag
         run: bash build/check-release-version.sh "$GITHUB_REF_NAME"
 
+      # Two tag shapes: release/<minor>.<patch> packs lines 17 and 18, release/19.<minor>.<patch> packs line 19 only
+      # (build/release-lines.sh). The line list is validated there, so nothing else reaches the shell below.
+      - name: Lines this tag packs
+        run: echo "TAG_LINES=$(bash build/release-lines.sh "$GITHUB_REF_NAME")" >> "$GITHUB_ENV"
+
       - name: Setup Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -55,15 +60,17 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          # Line 19 targets net11.0; 17 and 18 target net10.0. Both are installed so one runner serves every line.
+          dotnet-version: |
+            10.x
+            11.x
 
-      # Both lines are restored (locked), built, tested and checked for known advisories before anything is packed.
+      # The tag's lines are restored (locked), built, tested and checked for known advisories before anything is packed.
       # UmbracoMajor is passed as a property for the dotnet steps and as an environment variable for check-vulnerable.sh,
       # which reads the line's assets file.
-      - name: Build, test and audit both lines
+      - name: Build, test and audit the tag's lines
         run: |
-          while read -r line; do
-            [ -n "$line" ] || continue
+          for line in $TAG_LINES; do
             echo "== Umbraco $line"
             dotnet restore src/Umbraco.Community.FormsAuditTrail.slnx "-p:UmbracoMajor=$line" --locked-mode -warnaserror:NU1903,NU1904
             dotnet build src/Umbraco.Community.FormsAuditTrail.slnx --no-restore -c Release "-p:UmbracoMajor=$line"
@@ -72,7 +79,7 @@ jobs:
             dotnet test src/Umbraco.Community.FormsAuditTrail.slnx --no-build -c Release "-p:UmbracoMajor=$line" --filter "Category!=SqlServer&Category!=Slow"
             # Parsed output, never the exit code.
             UmbracoMajor="$line" bash build/check-vulnerable.sh
-          done < eng/lines.txt
+          done
 
       # build.yml runs on every push to main, so the tagged commit must already have a green run. The
       # workflow-runs API is scoped to build.yml itself, so a check run of the same name from another workflow or a
@@ -106,17 +113,22 @@ jobs:
             exit 1
           fi
 
-      # One nupkg per line (17.x and 18.x), each carrying wwwroot. Only the package is packed: tests and the demo site
+      # One nupkg per line the tag packs, each carrying wwwroot. Only the package is packed: tests and the demo site
       # are IsPackable=false. pack.sh restores (locked), builds and packs each line, stamps the line's version into the
       # backoffice manifest, and fails unless the package holds staticwebassets/index.js and no lock file.
+      # A 19 tag carries the whole version of line 19 (release/19.1.0 packs 19.1.0); the other tags take theirs from
+      # Directory.Build.props. pack.sh refuses a 19 build without PACK_VERSION.
       - name: Pack
-        run: bash build/pack.sh ./artifacts
+        run: |
+          case "$GITHUB_REF_NAME" in release/19.*) export PACK_VERSION="${GITHUB_REF_NAME#release/}";; esac
+          bash build/pack.sh ./artifacts "$TAG_LINES"
 
       - name: One package per line
         run: |
           shopt -s nullglob
           packs=(./artifacts/*.nupkg)
-          [ "${#packs[@]}" -eq 2 ] || { echo "expected 2 nupkgs, found ${#packs[@]}" >&2; exit 1; }
+          want=$(wc -w <<<"$TAG_LINES")
+          [ "${#packs[@]}" -eq "$want" ] || { echo "expected $want nupkgs, found ${#packs[@]}" >&2; exit 1; }
 
       - name: Upload packages
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -145,7 +157,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: '10.x'
+          # Line 19 targets net11.0; 17 and 18 target net10.0. Both are installed so one runner serves every line.
+          dotnet-version: |
+            10.x
+            11.x
 
       - name: NuGet login (Trusted Publishing)
         uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>$(LineTfm)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>Umbraco.Community.FormsAuditTrail</RootNamespace>
@@ -60,7 +60,7 @@
     <PackageReference Include="Umbraco.Cms.Persistence.EFCore.SqlServer" Version="$(UmbracoRange)" />
     <PackageReference Include="Umbraco.Forms.Web" Version="$(FormsRange)" />
     <PackageReference Include="Umbraco.Forms.Core.Providers" Version="$(FormsRange)" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="[10.0.11, 11.0.0)">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="$(EfDesignRange)">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
@@ -80,8 +80,12 @@
        MessagePack takes a plain minimum, not a range: osv-scanner reads "[3.1.11, 4.0.0)" as a literal version and
        matches advisories fixed in 1.x and 2.x. NuGet treats "3.1.11" as ">= 3.1.11", so the floor is the same. -->
   <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="[10.0.13, 11.0.0)" />
-    <PackageReference Include="MessagePack" Version="3.1.11" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="$(PkcsRange)" />
+    <PackageReference Include="MessagePack" Version="$(MessagePackMin)" />
+    <!-- .NET advisories of 10 Dec 2026: patched minimums for what Umbraco brings in transitively. PrivateAssets keeps them
+         out of the package: a site gets the versions its own Umbraco and .NET servicing bring. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="$(PatchedDotnet)" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="$(PatchedDotnet)" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
