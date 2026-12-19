@@ -50,12 +50,12 @@
   <PropertyGroup Condition="'$(UmbracoMajor)' != '19'">
     <LineTfm>net10.0</LineTfm>
     <EfDesignRange>[10.0.11, 11.0.0)</EfDesignRange>
-    <PkcsRange>[10.0.13, 11.0.0)</PkcsRange>
-    <MessagePackMin>3.1.11</MessagePackMin>
+    <PkcsRange>[10.0.16, 11.0.0)</PkcsRange>
+    <MessagePackMin>3.1.12</MessagePackMin>
     <AspNetTestVersion>10.0.12</AspNetTestVersion>
     <TimeTestVersion>10.8.0</TimeTestVersion>
     <TestSdkVersion>18.11.0</TestSdkVersion>
-    <XmlPin>10.0.13</XmlPin>
+    <XmlPin>10.0.16</XmlPin>
     <PatchedDotnet>10.0.16</PatchedDotnet>
   </PropertyGroup>
   <Target Name="ValidateUmbracoMajor" BeforeTargets="Restore;Build;CoreCompile" Condition="'$(UmbracoMajor)' != '17' and '$(UmbracoMajor)' != '18' and '$(UmbracoMajor)' != '19'">
